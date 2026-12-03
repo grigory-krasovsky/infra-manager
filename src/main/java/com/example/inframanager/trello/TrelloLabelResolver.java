@@ -103,8 +103,12 @@ public class TrelloLabelResolver {
         if (configured != null) {
             return configured;
         }
-        Set<String> used = labels(boardId, false).usedColors();
-        return TrelloColors.ALL.stream()
+        /* Claude: Настроенные цвета заняты, даже если их меток на доске ещё нет: метка
+           ревьюера появляется с его первым пул-реквестом, и если цвет к тому времени
+           достался бы ветке, две плашки совпали бы. */
+        Set<String> used = new LinkedHashSet<>(labels(boardId, false).usedColors());
+        used.addAll(configuredColors.values());
+        return TrelloColors.LABELS.stream()
                 .filter(color -> !used.contains(color))
                 .findFirst()
                 .orElseGet(() -> hashedColor(name));
@@ -171,7 +175,7 @@ public class TrelloLabelResolver {
             // Trello молча отвергает неизвестный цвет; лучше не собраться при старте,
             // чем выяснять это по метке, которую так и не создали.
             colors.put(normalise(entry.label()),
-                    TrelloColors.requireKnown(entry.color(), "infra-manager.trello.label-colors"));
+                    TrelloColors.requireLabel(entry.color(), "infra-manager.trello.label-colors"));
         }
         return Map.copyOf(colors);
     }
@@ -179,11 +183,12 @@ public class TrelloLabelResolver {
     /** Устойчиво к перезапускам: одно имя — один цвет. Запасной вариант, когда палитра занята. */
     static String hashedColor(String name) {
         int hash = normalise(name).hashCode();
-        return TrelloColors.ALL.get(Math.floorMod(hash, TrelloColors.ALL.size()));
+        return TrelloColors.LABELS.get(Math.floorMod(hash, TrelloColors.LABELS.size()));
     }
 
     private static String normalise(String name) {
-        return name.trim().toLowerCase(Locale.ROOT);
+        // Claude: «ё» и «е» — одна буква: в Bitbucket «Артём», в конфигурации «Артем».
+        return name.trim().toLowerCase(Locale.ROOT).replace('ё', 'е');
     }
 
     private record CachedLabels(Map<String, String> idsByName, Set<String> usedColors, Instant fetchedAt) {

@@ -84,6 +84,40 @@ class TrelloLabelResolverTest {
     }
 
     @Test
+    void aShadeOfAColourIsAcceptedForALabel() {
+        // Claude: «Коричневый» в интерфейсе Trello — это насыщенный жёлтый.
+        TrelloLabelResolver resolver = resolver(colours("Уфимцев Артем", "yellow_dark"));
+
+        resolver.labelIds(BOARD, List.of("Уфимцев Артем"));
+
+        verify(client).createLabel(anyString(), anyString(), eq(BOARD), eq("Уфимцев Артем"), eq("yellow_dark"));
+    }
+
+    @Test
+    void yoAndYeAreTheSameLetterInALabelName() {
+        // Claude: В Bitbucket имя записано с «ё», в конфигурации — через «е»; цвет тот же.
+        TrelloLabelResolver resolver = resolver(colours("Уфимцев Артем", "yellow_dark"));
+
+        resolver.labelIds(BOARD, List.of("Уфимцев Артём"));
+
+        verify(client).createLabel(anyString(), anyString(), eq(BOARD), eq("Уфимцев Артём"), eq("yellow_dark"));
+    }
+
+    @Test
+    void aColourReservedForAnotherLabelIsNotHandedOut() {
+        /* Claude: Метки ревьюера на доске ещё нет — она появится с его первым пул-реквестом,
+           — но его цвет уже занят: иначе им покрасили бы новую ветку, и плашки совпали бы.
+           Зелёный — первый в палитре, его и взяла бы новая метка. */
+        TrelloLabelResolver resolver = resolver(colours("Красовский Григорий", "green"));
+
+        resolver.labelIds(BOARD, List.of("release"));
+
+        assertThat(board).singleElement()
+                .extracting(TrelloClient.TrelloLabel::color)
+                .isNotEqualTo("green");
+    }
+
+    @Test
     void aColourOutsideTheTrelloPaletteIsRejectedAtStartup() {
         assertThatThrownBy(() -> new TrelloLabelResolver(client, properties(colours("prod", "crimson"))))
                 .isInstanceOf(IllegalArgumentException.class)
@@ -92,7 +126,7 @@ class TrelloLabelResolverTest {
 
     @Test
     void aFullPaletteStillProducesALabel() {
-        TrelloColors.ALL.forEach(colour ->
+        TrelloColors.LABELS.forEach(colour ->
                 given(new TrelloClient.TrelloLabel("id-" + colour, "branch-" + colour, colour)));
         TrelloLabelResolver resolver = resolver(List.of());
 

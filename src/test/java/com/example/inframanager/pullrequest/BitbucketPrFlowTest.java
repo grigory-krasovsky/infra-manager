@@ -153,7 +153,8 @@ class BitbucketPrFlowTest {
                 .contains("feature/thing → main");
         // Проект — чтобы на общей доске можно было отобрать карточки одного репозитория
         // фильтром; ветка — чтобы было видно, куда поедет изменение.
-        assertThat(request.getValue().idLabels()).isEqualTo("label-BACK,label-main");
+        // Claude: Ревьюер — чтобы фильтром найти всё, что ждёт его ревью.
+        assertThat(request.getValue().idLabels()).isEqualTo("label-BACK,label-main,label-Reviewer One");
         // Дата начала — момент, когда карточка попала в свою первую колонку.
         assertThat(request.getValue().start()).matches(ISO_SECONDS);
 
@@ -443,10 +444,24 @@ class BitbucketPrFlowTest {
         ArgumentCaptor<TrelloClient.CreateCardRequest> request =
                 ArgumentCaptor.forClass(TrelloClient.CreateCardRequest.class);
         verify(trelloClient).createCard(anyString(), anyString(), request.capture());
-        assertThat(request.getValue().idLabels()).isEqualTo("label-BACK,label-test");
+        assertThat(request.getValue().idLabels()).isEqualTo("label-BACK,label-test,label-Reviewer One");
         // Метка — для фильтра, а не подмена факта: куда именно поедет изменение,
         // в описании написано честно.
         assertThat(request.getValue().desc()).contains("feature/thing → postgres");
+    }
+
+    @Test
+    void anApprovingReviewerKeepsTheSameLabel() throws Exception {
+        // Claude: «✔» — вердикт, а не человек: попади он в метку, после апрува на доске
+        // завелась бы вторая метка того же ревьюера, без его цвета.
+        deliver("pr:opened", payload(66, "Fix").replace("\"approved\":false", "\"approved\":true"));
+        drain();
+
+        ArgumentCaptor<TrelloClient.CreateCardRequest> request =
+                ArgumentCaptor.forClass(TrelloClient.CreateCardRequest.class);
+        verify(trelloClient).createCard(anyString(), anyString(), request.capture());
+        assertThat(request.getValue().idLabels()).isEqualTo("label-BACK,label-main,label-Reviewer One");
+        assertThat(request.getValue().desc()).contains("Reviewer One ✔");
     }
 
     @Test

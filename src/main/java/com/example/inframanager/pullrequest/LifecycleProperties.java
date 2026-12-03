@@ -65,7 +65,7 @@ public record LifecycleProperties(
     public record RepoBoard(String projectKey, String repoSlug, String trelloBoardId, String prefix, String cover) {
 
         public RepoBoard {
-            cover = TrelloColors.requireKnown(cover, "infra-manager.lifecycle.repos[].cover");
+            cover = TrelloColors.requireCover(cover, "infra-manager.lifecycle.repos[].cover");
         }
 
         public String displayPrefix() {

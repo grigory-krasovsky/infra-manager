@@ -258,17 +258,36 @@ public record BitbucketPrEvent(String eventKey, Actor actor, PullRequest pullReq
     }
 
     public List<String> reviewerNames() {
+        return namedReviewers()
+                .map(reviewer -> Boolean.TRUE.equals(reviewer.approved())
+                        ? nameOf(reviewer.user()) + " ✔"
+                        : nameOf(reviewer.user()))
+                .toList();
+    }
+
+    /**
+     * Claude: Имена ревьюеров для меток карточки — без отметки об апруве: метка
+     * называет человека, а не его вердикт, и с «✔» после апрува на доске появилась бы
+     * вторая метка того же человека.
+     */
+    public List<String> reviewerLabelNames() {
+        return namedReviewers().map(reviewer -> nameOf(reviewer.user())).toList();
+    }
+
+    // Claude: Ревьюер без имени и логина отбрасывается здесь, до того как к имени что-то приклеят.
+    private java.util.stream.Stream<Reviewer> namedReviewers() {
         if (pullRequest == null || pullRequest.reviewers() == null) {
-            return List.of();
+            return java.util.stream.Stream.empty();
         }
         return pullRequest.reviewers().stream()
                 .filter(reviewer -> reviewer != null && reviewer.user() != null)
-                .map(reviewer -> {
-                    User user = reviewer.user();
-                    String name = user.displayName() != null ? user.displayName() : user.name();
-                    return Boolean.TRUE.equals(reviewer.approved()) ? name + " ✔" : name;
-                })
-                .filter(name -> !name.isBlank())
-                .toList();
+                .filter(reviewer -> {
+                    String name = nameOf(reviewer.user());
+                    return name != null && !name.isBlank();
+                });
+    }
+
+    private static String nameOf(User user) {
+        return user.displayName() != null ? user.displayName() : user.name();
     }
 }
