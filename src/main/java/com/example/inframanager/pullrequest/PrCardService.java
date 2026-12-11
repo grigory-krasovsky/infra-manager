@@ -39,6 +39,12 @@ public class PrCardService implements InboundEventHandler {
     /** Пункт чек-листа — одна строка; всё, что длиннее, читают в Bitbucket. */
     private static final int CHECKLIST_ITEM_LIMIT = 200;
 
+    /**
+     * Claude: С чего начинается метка ревьюера. Голое имя на доске читалось бы как
+     * «автор» или «исполнитель», а метка говорит другое — «ждёт ревью этого человека».
+     */
+    static final String REVIEWER_LABEL_PREFIX = "Ревьюер ";
+
     private final LifecycleProperties lifecycle;
     private final PrCardContentRenderer renderer;
     private final OutboundTaskService taskService;
@@ -208,7 +214,7 @@ public class PrCardService implements InboundEventHandler {
      * Claude: Проект, целевая ветка и ревьюеры. Проект дублирует префикс в заголовке
      * намеренно: по заголовку доску не отфильтруешь, а все репозитории зеркалятся на одну
      * доску, и без метки «показать только своё» на ней не сделать. Ревьюер — по той же
-     * причине: метка с его именем даёт фильтр «что ждёт моего ревью», а закреплённый за
+     * причине: метка «Ревьюер &lt;имя&gt;» даёт фильтр «что ждёт моего ревью», а закреплённый за
      * ним в {@code trello.label-colors} цвет видно на доске издалека. Поле «Ревьюверы»
      * в описании остаётся: только там видно, кто уже поставил апрув.
      *
@@ -223,7 +229,7 @@ public class PrCardService implements InboundEventHandler {
             labels.add(lifecycle.labelForBranch(event.targetBranch()));
         }
         // Claude: Метки карточки заменяются целиком, так что снятый с PR ревьюер теряет и метку.
-        labels.addAll(event.reviewerLabelNames());
+        event.reviewerLabelNames().forEach(name -> labels.add(REVIEWER_LABEL_PREFIX + name));
         return labels;
     }
 

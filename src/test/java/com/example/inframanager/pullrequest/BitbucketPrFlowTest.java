@@ -154,7 +154,7 @@ class BitbucketPrFlowTest {
         // Проект — чтобы на общей доске можно было отобрать карточки одного репозитория
         // фильтром; ветка — чтобы было видно, куда поедет изменение.
         // Claude: Ревьюер — чтобы фильтром найти всё, что ждёт его ревью.
-        assertThat(request.getValue().idLabels()).isEqualTo("label-BACK,label-main,label-Reviewer One");
+        assertThat(request.getValue().idLabels()).isEqualTo("label-BACK,label-main,label-Ревьюер Reviewer One");
         // Дата начала — момент, когда карточка попала в свою первую колонку.
         assertThat(request.getValue().start()).matches(ISO_SECONDS);
 
@@ -444,7 +444,7 @@ class BitbucketPrFlowTest {
         ArgumentCaptor<TrelloClient.CreateCardRequest> request =
                 ArgumentCaptor.forClass(TrelloClient.CreateCardRequest.class);
         verify(trelloClient).createCard(anyString(), anyString(), request.capture());
-        assertThat(request.getValue().idLabels()).isEqualTo("label-BACK,label-test,label-Reviewer One");
+        assertThat(request.getValue().idLabels()).isEqualTo("label-BACK,label-test,label-Ревьюер Reviewer One");
         // Метка — для фильтра, а не подмена факта: куда именно поедет изменение,
         // в описании написано честно.
         assertThat(request.getValue().desc()).contains("feature/thing → postgres");
@@ -460,7 +460,7 @@ class BitbucketPrFlowTest {
         ArgumentCaptor<TrelloClient.CreateCardRequest> request =
                 ArgumentCaptor.forClass(TrelloClient.CreateCardRequest.class);
         verify(trelloClient).createCard(anyString(), anyString(), request.capture());
-        assertThat(request.getValue().idLabels()).isEqualTo("label-BACK,label-main,label-Reviewer One");
+        assertThat(request.getValue().idLabels()).isEqualTo("label-BACK,label-main,label-Ревьюер Reviewer One");
         assertThat(request.getValue().desc()).contains("Reviewer One ✔");
     }
 
